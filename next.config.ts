@@ -1,3 +1,4 @@
+import path from "node:path";
 import type { NextConfig } from "next";
 import createNextIntlPlugin from "next-intl/plugin";
 
@@ -72,6 +73,16 @@ const nextConfig: NextConfig = {
     resolveAlias: {
       "@app-messages": `./messages/${APP_LOCALE}.json`,
     },
+  },
+  // The same alias for `next build --webpack`. Hosts whose glibc is too
+  // old for the native compiler fall back to WASM, which can't run Turbopack.
+  webpack: (config) => {
+    config.resolve.alias["@app-messages"] = path.join(
+      process.cwd(),
+      "messages",
+      `${APP_LOCALE}.json`,
+    );
+    return config;
   },
   // Emit a self-contained server bundle (.next/standalone) so the
   // Docker image can run without node_modules or the Next CLI.
