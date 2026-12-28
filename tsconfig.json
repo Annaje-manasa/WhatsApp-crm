@@ -32,5 +32,7 @@
     ".next/dev/types/**/*.ts",
     "**/*.mts"
   ],
-  "exclude": ["node_modules", "mcp-server"]
+  // next-config.test.ts imports next.config, which Hostinger's build reports as
+  // having no default export (it seems to rewrite the file). Vitest still runs it.
+  "exclude": ["node_modules", "mcp-server", "src/next-config.test.ts"]
 }
