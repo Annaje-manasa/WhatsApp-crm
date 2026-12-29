@@ -217,8 +217,13 @@ export function MessageComposer({
   // Tear down any live recording + timer on unmount so a mid-record
   // navigation doesn't leak the mic, and GC a staged-but-unsent
   // attachment so it doesn't orphan in the bucket.
+  // False once this composer is gone, so an upload or recorder still
+  // starting up can clean itself up instead of lingering.
+  const mountedRef = useRef(true);
   useEffect(() => {
+    mountedRef.current = true;
     return () => {
+      mountedRef.current = false;
       clearTimer();
       cancelledRef.current = true;
       // stop() releases the mic stream + audio context inside opus-recorder.
@@ -416,6 +421,7 @@ export function MessageComposer({
       setBusy(true);
       try {
         const { mediaUrl, path } = await uploadAccountMedia(CHAT_MEDIA_BUCKET, file);
+        if (!mountedRef.current) return removeStaged(path);
         // Replacing an existing draft? GC the previous object first.
         removeStaged(draftRef.current?.path);
         setDraft({ kind, mediaUrl, path, filename: file.name, caption: "" });
@@ -454,6 +460,7 @@ export function MessageComposer({
       setBusy(true);
       try {
         const { mediaUrl, path } = await uploadAccountMedia(CHAT_MEDIA_BUCKET, file);
+        if (!mountedRef.current) return removeStaged(path);
         removeStaged(draftRef.current?.path);
         setDraft({ kind: "audio", mediaUrl, path, filename: file.name, caption: "" });
       } catch (err) {
@@ -489,6 +496,12 @@ export function MessageComposer({
       };
       recorderRef.current = recorder;
       await recorder.start();
+      // Switched away while the mic was starting: release it.
+      if (!mountedRef.current) {
+        cancelledRef.current = true;
+        void recorder.stop().catch(() => {});
+        return;
+      }
       setRecording(true);
       setRecordSeconds(0);
       timerRef.current = setInterval(() => setRecordSeconds((s) => s + 1), 1000);

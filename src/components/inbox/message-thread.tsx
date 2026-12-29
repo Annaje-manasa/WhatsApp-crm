@@ -1296,7 +1296,10 @@ export function MessageThread({
       />
 
       {/* Composer */}
+      {/* Keyed so typed text, a staged attachment or a recording can't
+          follow the agent into another customer's conversation. */}
       <MessageComposer
+        key={conversation.id}
         conversationId={conversation.id}
         sessionExpired={sessionInfo.expired}
         onSend={handleSend}

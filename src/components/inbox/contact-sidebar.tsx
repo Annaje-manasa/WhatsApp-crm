@@ -40,7 +40,12 @@ interface ContactSidebarProps {
   contact: Contact | null;
 }
 
+/** Keyed per contact so a half-typed note can't be saved on the next one. */
 export function ContactSidebar({ contact }: ContactSidebarProps) {
+  return <ContactPanel key={contact?.id} contact={contact} />;
+}
+
+function ContactPanel({ contact }: ContactSidebarProps) {
   const tSidebar = useTranslations("Inbox.sidebar");
   const dateLocale = getDateLocale(useLocale());
   const tThread = useTranslations("Inbox.messageThread");
